@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control - Mentor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --oracle-blue: #004481; }
+        body { background-color: #f4f7f9; }
+        .navbar { background-color: #212529; }
+        .card { border: none; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .table-light th { font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; color: #6c757d; }
+        .btn-info-custom { background-color: #17a2b8; color: white; border-radius: 6px; font-weight: 500; }
+        .btn-info-custom:hover { background-color: #138496; color: white; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark mb-4 shadow-sm">
+    <div class="container">
+        <span class="navbar-brand fw-bold">⚙️ Plataforma Hackathon - Rol Mentor</span>
+        <div class="d-flex align-items-center">
+            <span class="text-light me-3 small">Sesión: Mentor</span>
+            <form th:action="@{/logout}" method="post" class="m-0">
+                <button type="submit" class="btn btn-outline-danger btn-sm text-white">Cerrar Sesión</button>
+            </form>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 border-start border-primary border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-uppercase text-muted small fw-bold mb-1">Equipos en Competición</h6>
+                        <h2 class="fw-bold text-dark mb-0" th:text="${totalEquipos}">0</h2>
+                    </div>
+                    <div class="fs-1 text-primary">🏢</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 border-start border-info border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-uppercase text-muted small fw-bold mb-1">Proyectos Entregados</h6>
+                        <h2 class="fw-bold text-dark mb-0">
+                            <span th:text="${proyectosEntregados}">0</span>
+                            <small class="text-muted fs-6" th:text="' / ' + ${totalEquipos}"></small>
+                        </h2>
+                    </div>
+                    <div class="fs-1 text-info">📦</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-3 border-start border-success border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-uppercase text-muted small fw-bold mb-1">Calificación Media</h6>
+                        <h2 class="fw-bold text-success mb-0" th:text="${notaMedia} + ' / 100'">0.0 / 100</h2>
+                    </div>
+                    <div class="fs-1 text-success">📊</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:if="${param.puntuado}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong>¡Éxito!</strong> La calificación se ha guardado correctamente.
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold text-dark mb-1">Equipos Registrados</h2>
+            <p class="text-muted small mb-0">Supervisión en tiempo real de agrupaciones y estado de proyectos.</p>
+        </div>
+    </div>
+
+    <div class="card p-3">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light border-bottom">
+                <tr>
+                    <th style="width: 80px;">ID</th>
+                    <th>Nombre del Equipo</th>
+                    <th style="width: 180px;">Código de Invitación</th>
+                    <th class="text-center" style="width: 150px;">Integrantes</th>
+                    <th class="text-center" style="width: 120px;">Nota</th>
+                    <th class="text-end" style="width: 180px;">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="equipo : ${equipos}">
+                    <td class="text-muted" th:text="${equipo.id}">1</td>
+                    <td>
+                        <div class="fw-bold text-dark" th:text="${equipo.nombre}">Nombre del Equipo</div>
+                        <small th:if="${equipo.proyectoNombre != null}" class="text-primary" th:text="'📦 ' + ${equipo.proyectoNombre}">Nombre del Proyecto</small>
+                        <small th:if="${equipo.proyectoNombre == null}" class="text-muted text-italic small">Sin entrega</small>
+                    </td>
+                    <td>
+                        <code class="bg-light px-2 py-1 rounded border text-secondary fw-bold" th:text="${equipo.codigoInvitacion}">XXXXXX</code>
+                    </td>
+                    <td class="text-center">
+                                <span class="badge rounded-pill bg-dark px-3 py-2"
+                                      th:text="${#lists.size(equipo.integrantes)} + '/4'">0</span>
+                    </td>
+                    <td class="text-center">
+                        <span th:if="${equipo.puntuacion != null}" class="badge bg-success fs-6" th:text="${equipo.puntuacion}">0</span>
+                        <span th:if="${equipo.puntuacion == null}" class="text-muted fw-bold">-</span>
+                    </td>
+                    <td class="text-end">
+                        <a th:href="@{/admin/equipo/{id}(id=${equipo.id})}" class="btn btn-sm btn-info-custom px-3">
+                            Ver Detalles / Evaluar
+                        </a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div th:if="${#lists.isEmpty(equipos)}" class="text-center py-5">
+                <div class="fs-1 mb-2">🔍</div>
+                <h5 class="text-muted">No hay equipos creados todavía</h5>
+                <p class="text-muted small">Los alumnos que se registren deberán fundar o unirse a un equipo para aparecer aquí.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

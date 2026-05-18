@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Plataforma Hackathon</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f7f9; }
+        .card-registro { border: none; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        .btn-primary-custom { background-color: #004481; color: white; border: none; }
+        .btn-primary-custom:hover { background-color: #003366; color: white; }
+    </style>
+</head>
+<body>
+
+<div class="container vh-100 d-flex align-items-center justify-content-center">
+    <div class="col-md-5">
+
+        <div th:if="${param.error_email_duplicado}" class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+            ⚠️ <strong>Error en el registro:</strong> Este correo electrónico ya está vinculado a otra cuenta participante.
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div class="card card-registro p-4 bg-white">
+            <div class="text-center mb-4">
+                <span class="fs-1">🚀</span>
+                <h3 class="fw-bold text-dark mt-2">Crear Cuenta</h3>
+                <p class="text-muted small">Regístrate para comenzar a formar tu equipo en la Hackathon</p>
+            </div>
+
+            <form th:action="@{/registrar}" method="post">
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">Nombre Completo</label>
+                    <input type="text" name="nombre" class="form-control" placeholder="Ej. Iván Sánchez" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-secondary">Correo Electrónico</label>
+                    <input type="email" name="email" class="form-control" placeholder="nombre@ejemplo.com" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold text-secondary">Contraseña</label>
+                    <input type="password" name="password" class="form-control" placeholder="Mínimo 6 caracteres" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary-custom w-100 fw-bold py-2 rounded-2">Registrarme como Participante</button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <p class="small text-muted mb-0">¿Ya tienes una cuenta activa? <a th:href="@{/login}" class="text-decoration-none fw-bold">Inicia Sesión</a></p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hackathon Platform | Bienvenido</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #004481 0%, #002244 100%);
+            color: white;
+            padding: 100px 0;
+        }
+        .feature-card {
+            border: none;
+            border-radius: 12px;
+            transition: transform 0.2s;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="#">🚀 Hackaton RetoEnseña</a>
+        <div>
+            <a th:href="@{/login}" class="btn btn-outline-light btn-sm me-2">Iniciar Sesión</a>
+            <a th:href="@{/registro}" class="btn btn-primary btn-sm">Registrarse</a>
+        </div>
+    </div>
+</nav>
+
+<header class="hero-section text-center text-md-start">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-7">
+                <h1 class="display-4 fw-bold mb-3">Transforma tus ideas en software real</h1>
+                <p class="lead mb-4">Únete a la mayor competición de desarrollo tecnológico. Colabora en equipo, supera retos de arquitectura backend y demuestra tu talento ante mentores expertos.</p>
+                <a th:href="@{/login}" class="btn btn-light btn-lg fw-bold text-primary px-4 shadow">Acceder a la Plataforma</a>
+            </div>
+            <div class="col-md-5 text-center d-none d-md-block" style="font-size: 7rem;">
+                💻✨
+            </div>
+        </div>
+    </div>
+</header>
+
+<section class="container my-5 py-4">
+    <h2 class="text-center fw-bold mb-5 text-dark">¿Cómo funciona la Hackathon?</h2>
+    <div class="row g-4">
+
+        <div class="col-md-4">
+            <div class="card p-4 feature-card shadow-sm h-100 text-center">
+                <div class="fs-1 mb-2">👥</div>
+                <h5 class="fw-bold">Forma tu Escuadrón</h5>
+                <p class="text-muted small">Crea un equipo único o únete a uno existente usando un código de invitación dinámico. ¡Límite de hasta 4 desarrolladores!</p>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 feature-card shadow-sm h-100 text-center">
+                <div class="fs-1 mb-2">🚀</div>
+                <h5 class="fw-bold">Sube tu Proyecto</h5>
+                <p class="text-muted small">Gestiona tu entrega enviando el repositorio de código de tu aplicación directamente desde tu panel de alumno blindado.</p>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card p-4 feature-card shadow-sm h-100 text-center">
+                <div class="fs-1 mb-2">📊</div>
+                <h5 class="fw-bold">Evaluación Experta</h5>
+                <p class="text-muted small">Los mentores puntuarán tu despliegue a través de un panel analítico interactivo con KPIs de rendimiento en tiempo real.</p>
+            </div>
+        </div>
+
+    </div>
+</section>
+
+<footer class="bg-light text-center py-4 border-top">
+    <p class="text-muted small mb-0">© 2026 Plataforma Hackathon RetoEnseña. Desarrollado como Proyecto de Fin de Grado.</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
