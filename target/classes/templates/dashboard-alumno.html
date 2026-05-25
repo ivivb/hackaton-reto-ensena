@@ -14,6 +14,8 @@
         .btn-oracle:hover { background-color: #003366; color: white; }
         .code-box { font-family: monospace; font-size: 1.5rem; letter-spacing: 2px; color: #dc3545; background-color: #f8d7da; padding: 5px 15px; border-radius: 6px; border: 1px dashed #f5c2c7; }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
 </head>
 <body>
 
@@ -165,6 +167,33 @@
                             </div>
                         </div>
                     </div>
+                    <div class="p-4 bg-white rounded border mb-4 shadow-sm">
+                        <h5 class="fw-bold mb-3 text-dark">
+                            <i class="bi bi-chat-dots-fill text-primary"></i> Chat del Escuadrón
+                        </h5>
+                        <p class="text-muted small">Escríbete en tiempo real con los miembros de tu equipo conectados a la plataforma.</p>
+
+                        <div id="chat-window" class="rounded p-3 mb-3 border" style="height: 300px; overflow-y: auto; background-color: #f8f9fa;">
+                            <div id="message-container" class="d-flex flex-column gap-2">
+
+                                <div th:each="msg : ${historialChat}"
+                                     th:classappend="${msg.usuario.id == usuario.id} ? 'align-self-end bg-success text-white' : 'align-self-start bg-light text-dark border'"
+                                     class="p-2 rounded max-w-75 shadow-sm"
+                                     style="max-width: 75%;">
+                                    <small class="d-block fw-bold"
+                                           th:text="${msg.usuario.id == usuario.id} ? 'Tú' : ${msg.usuario.nombre}"
+                                           style="font-size: 0.75rem; opacity: 0.85;"></small>
+                                    <span th:text="${msg.contenido}">Texto de prueba</span>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <input type="text" id="chat-input" class="form-control" placeholder="Escribe un mensaje al grupo..." autocomplete="off">
+                            <button class="btn btn-oracle" type="button" id="btn-enviar">Enviar</button>
+                        </div>
+                    </div>
                     <div class="p-4 bg-light rounded border mb-4">
                         <h5 class="fw-bold mb-3">📂 Entrega y Estado del Proyecto</h5>
                         <p class="text-muted small">Cualquier miembro del equipo puede actualizar estos datos. El mentor utilizará este enlace para evaluar vuestro código fuente.</p>
@@ -225,5 +254,88 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:if="${usuario.equipo != null}" th:inline="javascript">
+    let stompClient = null;
+
+    // Inyectamos de forma segura las variables de Thymeleaf a JavaScript
+    const equipoId = [[${usuario.equipo.id}]];
+    const usuarioId = [[${usuario.id}]];
+
+    function conectarWebSocket() {
+        // Abrimos el túnel de conexión apuntando al Endpoint de tu WebSocketConfig
+        const socket = new SockJS('/ws-chat');
+        stompClient = Stomp.over(socket);
+
+        // Ocultamos los logs repetitivos de STOMP en la consola del navegador
+        stompClient.debug = null;
+
+        stompClient.connect({}, function (frame) {
+            // Nos suscribimos a la sala del equipo para recibir mensajes en tiempo real
+            stompClient.subscribe('/topic/equipo/' + equipoId, function (response) {
+                const mensajeDto = JSON.parse(response.body);
+                pintarMensajeEnPantalla(mensajeDto);
+            });
+        }, function (error) {
+            console.log("Error de conexión, reintentando en 5 segundos...", error);
+            setTimeout(conectarWebSocket, 5000); // Reconexión automática si se cae la red
+        });
+    }
+
+    function enviarMensaje() {
+        const input = document.getElementById('chat-input');
+        const contenido = input.value.trim();
+
+        if (contenido !== "" && stompClient !== null) {
+            const mensajeDto = {
+                contenido: contenido,
+                usuarioId: usuarioId
+            };
+
+            // Enviamos el DTO formateado en JSON al controlador del backend
+            stompClient.send("/app/chat.enviar." + equipoId, {}, JSON.stringify(mensajeDto));
+            input.value = ""; // Limpiamos el input
+        }
+    }
+
+    function pintarMensajeEnPantalla(msg) {
+        const container = document.getElementById('message-container');
+        const div = document.createElement('div');
+
+        // Decidimos los estilos de Bootstrap dependiendo de quién sea el remitente
+        if (msg.usuarioId === usuarioId) {
+            div.className = "p-2 rounded max-w-75 shadow-sm align-self-end bg-success text-white";
+            div.innerHTML = `<small class="d-block fw-bold" style="font-size: 0.75rem; opacity: 0.85;">Tú</small><span>${msg.contenido}</span>`;
+        } else {
+            div.className = "p-2 rounded max-w-75 shadow-sm align-self-start bg-light text-dark border";
+            div.innerHTML = `<small class="d-block fw-bold" style="font-size: 0.75rem; opacity: 0.85;">${msg.remitenteNombre}</small><span>${msg.contenido}</span>`;
+        }
+
+        div.style.maxWidth = "75%";
+        container.appendChild(div);
+
+        // Hacemos scroll automático hacia abajo para ver el nuevo mensaje
+        const windowChat = document.getElementById('chat-window');
+        windowChat.scrollTop = windowChat.scrollHeight;
+    }
+
+    // Escuchadores de eventos cuando la página termina de cargar
+    document.addEventListener("DOMContentLoaded", function () {
+        conectarWebSocket();
+
+        // Scroll al fondo inicial por si hay historial cargado de MySQL
+        const windowChat = document.getElementById('chat-window');
+        if(windowChat) windowChat.scrollTop = windowChat.scrollHeight;
+
+        // Enviar con el botón
+        document.getElementById('btn-enviar').addEventListener('click', enviarMensaje);
+
+        // Enviar al pulsar la tecla Enter
+        document.getElementById('chat-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                enviarMensaje();
+            }
+        });
+    });
+</script>
 </body>
 </html>

@@ -14,6 +14,8 @@
         .btn-oracle { background-color: var(--oracle-blue); color: white; border-radius: 8px; }
         .btn-oracle:hover { background-color: #003366; color: white; }
     </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.5.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
 </head>
 <body>
 
@@ -83,7 +85,33 @@
                     </div>
                 </div>
             </div>
+            <div class="card p-4 my-4 shadow-sm">
+                <h5 class="fw-bold mb-3 text-dark">
+                    <i class="bi bi-chat-dots-fill text-primary"></i> Canal de Comunicación con el Equipo
+                </h5>
+                <p class="text-muted small">Usa este chat para guiar a los participantes, resolver sus dudas o dejarles comentarios sobre su entrega en tiempo real.</p>
 
+                <div id="chat-window" class="rounded p-3 mb-3 border" style="height: 300px; overflow-y: auto; background-color: #f8f9fa;">
+                    <div id="message-container" class="d-flex flex-column gap-2">
+
+                        <div th:each="msg : ${historialChat}"
+                             th:classappend="${msg.usuario.id == usuario.id} ? 'align-self-end bg-dark text-white' : 'align-self-start bg-light text-dark border'"
+                             class="p-2 rounded max-w-75 shadow-sm"
+                             style="max-width: 75%;">
+                            <small class="d-block fw-bold"
+                                   th:text="${msg.usuario.id == usuario.id} ? 'Tú (Mentor)' : ${msg.usuario.nombre}"
+                                   style="font-size: 0.75rem; opacity: 0.85;"></small>
+                            <span th:text="${msg.contenido}">Texto de prueba</span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <input type="text" id="chat-input" class="form-control" placeholder="Escribe un mensaje al equipo..." autocomplete="off">
+                    <button class="btn btn-oracle" type="button" id="btn-enviar">Enviar Mensaje</button>
+                </div>
+            </div>
             <div class="card p-4">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h5 class="mb-0 fw-bold">Lista de Integrantes</h5>
@@ -139,5 +167,78 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+    let stompClient = null;
+
+    // Inyectamos las variables de Java de forma segura sin alertar a IntelliJ
+    const equipoId = /*[[${equipo.id}]]*/ null;
+    const usuarioId = /*[[${usuario.id}]]*/ null;
+
+    function conectarWebSocket() {
+        const socket = new SockJS('/ws-chat');
+        stompClient = Stomp.over(socket);
+        stompClient.debug = null; // Limpia la consola
+
+        stompClient.connect({}, function (frame) {
+            // El mentor se conecta a la misma sala exacta del equipo
+            stompClient.subscribe('/topic/equipo/' + equipoId, function (response) {
+                const mensajeDto = JSON.parse(response.body);
+                pintarMensajeEnPantalla(mensajeDto);
+            });
+        }, function (error) {
+            console.log("Error de conexión, reintentando...", error);
+            setTimeout(conectarWebSocket, 5000);
+        });
+    }
+
+    function enviarMensaje() {
+        const input = document.getElementById('chat-input');
+        const contenido = input.value.trim();
+
+        if (contenido !== "" && stompClient !== null) {
+            const mensajeDto = {
+                contenido: contenido,
+                usuarioId: usuarioId
+            };
+
+            stompClient.send("/app/chat.enviar." + equipoId, {}, JSON.stringify(mensajeDto));
+            input.value = "";
+        }
+    }
+
+    function pintarMensajeEnPantalla(msg) {
+        const container = document.getElementById('message-container');
+        const div = document.createElement('div');
+
+        if (msg.usuarioId === usuarioId) {
+            div.className = "p-2 rounded max-w-75 shadow-sm align-self-end bg-dark text-white";
+            div.innerHTML = `<small class="d-block fw-bold" style="font-size: 0.75rem; opacity: 0.85;">Tú (Mentor)</small><span>${msg.contenido}</span>`;
+        } else {
+            div.className = "p-2 rounded max-w-75 shadow-sm align-self-start bg-light text-dark border";
+            div.innerHTML = `<small class="d-block fw-bold" style="font-size: 0.75rem; opacity: 0.85;">${msg.remitenteNombre}</small><span>${msg.contenido}</span>`;
+        }
+
+        div.style.maxWidth = "75%";
+        container.appendChild(div);
+
+        const windowChat = document.getElementById('chat-window');
+        windowChat.scrollTop = windowChat.scrollHeight;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        conectarWebSocket();
+
+        const windowChat = document.getElementById('chat-window');
+        if(windowChat) windowChat.scrollTop = windowChat.scrollHeight;
+
+        document.getElementById('btn-enviar').addEventListener('click', enviarMensaje);
+
+        document.getElementById('chat-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                enviarMensaje();
+            }
+        });
+    });
+</script>
 </body>
 </html>
