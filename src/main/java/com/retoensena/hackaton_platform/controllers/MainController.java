@@ -3,6 +3,7 @@ package com.retoensena.hackaton_platform.controllers;
 import com.retoensena.hackaton_platform.entities.Equipo;
 import com.retoensena.hackaton_platform.entities.Usuario;
 import com.retoensena.hackaton_platform.repositories.EquipoRepository;
+import com.retoensena.hackaton_platform.repositories.MensajeRepository;
 import com.retoensena.hackaton_platform.repositories.UsuarioRepository;
 import com.retoensena.hackaton_platform.services.EquipoService;
 import com.retoensena.hackaton_platform.services.UsuarioService;
@@ -27,6 +28,8 @@ public class MainController {
     private EquipoRepository equipoRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private MensajeRepository mensajeRepository;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model, Principal principal) {
@@ -38,6 +41,18 @@ public class MainController {
         }
         // Metemos el objeto usuario en el modelo para que el HTML lo vea
         model.addAttribute("usuario", usuario);
+
+        if (usuario.getEquipo() != null) {
+            // Buscamos los mensajes en MySQL de Railway ordenados por fecha
+            Long equipoId = usuario.getEquipo().getId();
+            java.util.List<com.retoensena.hackaton_platform.entities.Mensaje> historial =
+                    mensajeRepository.findByEquipoIdOrderByFechaEnvioAsc(equipoId);
+
+            model.addAttribute("historialChat", historial);
+        } else {
+            // Si no tiene equipo, mandamos una lista vacía para evitar valores null en Thymeleaf
+            model.addAttribute("historialChat", new java.util.ArrayList<>());
+        }
 
         return "dashboard-alumno";
     }
@@ -136,12 +151,18 @@ public class MainController {
     }
 
     @GetMapping("/admin/equipo/{id}")
-    public String verDetalleEquipo(@PathVariable Long id, Model model) {
+    public String verDetalleEquipo(@PathVariable Long id, Model model, Principal principal) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
             return "redirect:/admin/equipos";
         }
         model.addAttribute("equipo", equipo);
+
+        model.addAttribute("historialChat", mensajeRepository.findByEquipoIdOrderByFechaEnvioAsc(id));
+
+        Usuario mentorLogueado = usuarioRepository.findByEmail(principal.getName());
+        model.addAttribute("usuario", mentorLogueado);
+
         return "admin-detalle-equipo";
     }
 

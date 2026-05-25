@@ -3,6 +3,7 @@ package com.retoensena.hackaton_platform.services;
 import com.retoensena.hackaton_platform.entities.Equipo;
 import com.retoensena.hackaton_platform.entities.Usuario;
 import com.retoensena.hackaton_platform.repositories.EquipoRepository;
+import com.retoensena.hackaton_platform.repositories.MensajeRepository;
 import com.retoensena.hackaton_platform.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,9 @@ public class EquipoService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private MensajeRepository mensajeRepository;
 
     @Transactional
     public void crearEquipo(String nombre, Usuario creador) {
@@ -79,6 +83,8 @@ public class EquipoService {
         // 1. Buscamos a todos los miembros de ese equipo
         List<Usuario> miembros = equipo.getIntegrantes();
 
+        mensajeRepository.deleteAll(mensajeRepository.findByEquipoIdOrderByFechaEnvioAsc(equipo.getId()));
+
         // 2. Los liberamos (ponemos su equipo a null)
         for (Usuario miembro : miembros) {
             miembro.setEquipo(null);
@@ -94,6 +100,7 @@ public class EquipoService {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
         if (equipo == null) return;
 
+        mensajeRepository.deleteAll(mensajeRepository.findByEquipoIdOrderByFechaEnvioAsc(equipoId));
         // Desvinculamos a todos los integrantes antes de borrar el equipo
         for (Usuario miembro : equipo.getIntegrantes()) {
             miembro.setEquipo(null);

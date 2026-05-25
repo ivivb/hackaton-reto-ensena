@@ -3,6 +3,7 @@ package com.retoensena.hackaton_platform.services;
 import com.retoensena.hackaton_platform.entities.Equipo;
 import com.retoensena.hackaton_platform.entities.Usuario;
 import com.retoensena.hackaton_platform.repositories.EquipoRepository;
+import com.retoensena.hackaton_platform.repositories.MensajeRepository;
 import com.retoensena.hackaton_platform.repositories.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -18,6 +19,8 @@ public class UsuarioService {
     private BCryptPasswordEncoder passwordEncoder;
     @Autowired
     private EquipoRepository equipoRepository;
+    @Autowired
+    private MensajeRepository mensajeRepository;
 
     /**
      * Guarda un nuevo usuario en la base de datos.
@@ -52,6 +55,7 @@ public class UsuarioService {
             // REGLA DE NEGOCIO: Si el usuario que se da de baja es el Líder/Creador
             if (equipo.getCreador() != null && equipo.getCreador().getId().equals(usuario.getId())) {
 
+                mensajeRepository.deleteAll(mensajeRepository.findByEquipoIdOrderByFechaEnvioAsc(equipo.getId()));
                 // Liberamos a todos los integrantes pasándolos a null antes de destruir el contenedor
                 for (Usuario miembro : equipo.getIntegrantes()) {
                     miembro.setEquipo(null);
@@ -62,10 +66,14 @@ public class UsuarioService {
                 equipoRepository.delete(equipo);
 
             } else {
+
+                mensajeRepository.deleteAll(mensajeRepository.findByUsuarioId(usuario.getId()));
                 // Si es un participante común, rompemos su relación con el equipo primero
                 usuario.setEquipo(null);
                 usuarioRepository.save(usuario);
             }
+        }else {
+            mensajeRepository.deleteAll(mensajeRepository.findByUsuarioId(usuario.getId()));
         }
 
         // Una vez limpio el árbol de relaciones físicas, eliminamos al usuario
